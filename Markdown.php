@@ -5,17 +5,25 @@
  *
  * @author 
  */
-class Markdown {
-    public static function get(string $content): Markdown {
+class Markdown
+{
+    public static function get(string $content): Markdown
+    {
         return new Markdown($content);
     }
-    
-    public static function _(string $c) { return static::get($c)->parse(); }
-    
-    public function __construct(protected string $content){}
-    
-    public function parse(): string {
-        $returns = $this->content;
+
+    public static function _(string $c)
+    {
+        return static::get($c)->parse();
+    }
+
+    public function __construct(protected string $content)
+    {
+    }
+
+    public function parse(): string
+    {
+        $returns = htmlspecialchars($this->content, ENT_QUOTES, 'UTF-8');
         // bold, italic, striken, underlined
         $returns = preg_replace('`\*\*(.+)\*\*`', '<b>$1</b>', $returns);
         $returns = preg_replace('`\*(.+)\*`', '<i>$1</i>', $returns);

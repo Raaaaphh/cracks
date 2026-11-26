@@ -132,7 +132,8 @@ foreach ($ls as $u) {
         <p>
             <label>
                 Par ID :
-                <input name="cid" type="number" min="0" step="1" value="<?php echo $cid; ?>" />
+                <input name="cid" type="number" min="0" step="1"
+                    value="<?php echo htmlspecialchars((string) $cid, ENT_QUOTES, 'UTF-8'); ?>" />
             </label>
         </p>
         <p>
@@ -141,11 +142,11 @@ foreach ($ls as $u) {
                 <select name="uid">
                     <option value="">-</option>
                     <?php foreach ($usersList as $usr) { ?>
-                        <option value="<?php echo $usr['id']; ?>" <?php
-                           if ($usr['id'] == $uid) {
-                               echo ' selected="selected"';
-                           } ?>>
-                            <?php echo htmlspecialchars($usr['login']); ?>
+                        <option value="<?php echo htmlspecialchars((string) $usr['id'], ENT_QUOTES, 'UTF-8'); ?>" <?php
+                              if ($usr['id'] == $uid) {
+                                  echo ' selected="selected"';
+                              } ?>>
+                            <?php echo htmlspecialchars($usr['login'], ENT_QUOTES, 'UTF-8'); ?>
                         </option>
                     <?php } ?>
                 </select>
@@ -154,7 +155,8 @@ foreach ($ls as $u) {
         <p>
             <label>
                 Par contenu :
-                <input name="content" type="search" value="<?php echo $content; ?>" />
+                <input name="content" type="search"
+                    value="<?php echo htmlspecialchars($content, ENT_QUOTES, 'UTF-8'); ?>" />
             </label>
         </p>
         <input type="submit" value="Rechercher !" />
