@@ -15,9 +15,11 @@ function searchByCid(int $cid)
     $q = 'select c.*, u.login '
         . ' from cracks c '
         . ' left join users u on u.id=c.owner '
-        . " where c.id=$cid";
+        . ' where c.id = :cid';
     $found = null;
-    $ls = $db->query($q, PDO::FETCH_ASSOC);
+    $stmt = $db->prepare($q);
+    $stmt->execute(['cid' => $cid]);
+    $ls = $stmt->fetchAll(PDO::FETCH_ASSOC);
     if (!empty($ls)) {
         foreach ($ls as $l) {
             $found = $l;
@@ -30,15 +32,17 @@ function searchByCid(int $cid)
     }
 }
 
-function searchByUid($uid)
+function searchByUid(int $uid)
 {
     global $db;
     $q = 'select c.*, u.login '
         . ' from cracks c '
         . ' left join users u on u.id=c.owner '
-        . " where c.owner=$uid";
+        . ' where c.owner = :uid';
     $found = [];
-    $ls = $db->query($q, PDO::FETCH_ASSOC);
+    $stmt = $db->prepare($q);
+    $stmt->execute(['uid' => $uid]);
+    $ls = $stmt->fetchAll(PDO::FETCH_ASSOC);
     if (!empty($ls)) {
         foreach ($ls as $l) {
             $found[] = $l;
@@ -59,9 +63,11 @@ function searchByContent($content)
     $q = 'select c.*, u.login '
         . ' from cracks c '
         . ' left join users u on u.id=c.owner '
-        . " where c.content like '$content'";
+        . ' where c.content like :content';
     $found = [];
-    $ls = $db->query($q, PDO::FETCH_ASSOC);
+    $stmt = $db->prepare($q);
+    $stmt->execute(['content' => $content]);
+    $ls = $stmt->fetchAll(PDO::FETCH_ASSOC);
     if (!empty($ls)) {
         foreach ($ls as $l) {
             $found[] = $l;
@@ -89,7 +95,7 @@ if (!empty($_REQUEST['cid'])) {
     unset($_COOKIE['uid']);
     unset($_COOKIE['content']);
 } elseif (!empty($_COOKIE['cid']) && empty($_REQUEST['uid']) && empty($_REQUEST['content'])) {
-    $cid = $_COOKIE['cid'];
+    $cid = intval($_COOKIE['cid']);
 }
 
 if (!empty($_REQUEST['uid'])) {
@@ -98,7 +104,7 @@ if (!empty($_REQUEST['uid'])) {
     unset($_COOKIE['cid']);
     unset($_COOKIE['content']);
 } elseif (!empty($_COOKIE['uid']) && empty($_REQUEST['cid']) && empty($_REQUEST['content'])) {
-    $uid = $_COOKIE['uid'];
+    $uid = intval($_COOKIE['uid']);
 }
 
 if (!empty($_REQUEST['content'])) {
