@@ -1,122 +1,139 @@
 <?php
-    /**
-     * peut chercher par contenu
-     * content=
-     * peut chercher par id
-     * cid=
-     * peut chercher par user
-     * uid=
-     * on stocke la dernière recherche en cookie
-     */
-    
-    function searchByCid(int $cid) {
-        global $db;
-        $q = 'select c.*, u.login '
-                . ' from cracks c '
-                . ' left join users u on u.id=c.owner '
-                . " where c.id=$cid";
-        $found = null;
-        $ls = $db->query($q, PDO::FETCH_ASSOC);
-        if(!empty($ls)) {
-            foreach($ls as $l) { $found = $l; }
-        }
-        if($found) {
-            displayCrack($found);
-        } else {
-            echo '<p>Crack introuvable !</p>';
-        }
-    }
-    
-    function searchByUid($uid) {
-        global $db;
-        $q = 'select c.*, u.login '
-                . ' from cracks c '
-                . ' left join users u on u.id=c.owner '
-                . " where c.owner=$uid";
-        $found = [];
-        $ls = $db->query($q, PDO::FETCH_ASSOC);
-        if(!empty($ls)) {
-            foreach($ls as $l) { $found[] = $l; }
-        }
-        if(count($found)) {
-            foreach($found as $c) {
-                displayCrack($c);
-            }
-        } else {
-            echo '<p>Aucun crack pour cet utilisateur !</p>';
+/**
+ * peut chercher par contenu
+ * content=
+ * peut chercher par id
+ * cid=
+ * peut chercher par user
+ * uid=
+ * on stocke la dernière recherche en cookie
+ */
+
+function searchByCid(int $cid)
+{
+    global $db;
+    $q = 'select c.*, u.login '
+        . ' from cracks c '
+        . ' left join users u on u.id=c.owner '
+        . ' where c.id = :cid';
+    $found = null;
+    $stmt = $db->prepare($q);
+    $stmt->execute(['cid' => $cid]);
+    $ls = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    if (!empty($ls)) {
+        foreach ($ls as $l) {
+            $found = $l;
         }
     }
-    
-    function searchByContent($content) {
-        global $db;
-        $q = 'select c.*, u.login '
-                . ' from cracks c '
-                . ' left join users u on u.id=c.owner '
-                . " where c.content like '$content'";
-        $found = [];
-        $ls = $db->query($q, PDO::FETCH_ASSOC);
-        if(!empty($ls)) {
-            foreach($ls as $l) { $found[] = $l; }
+    if ($found) {
+        displayCrack($found);
+    } else {
+        echo '<p>Crack introuvable !</p>';
+    }
+}
+
+function searchByUid(int $uid)
+{
+    global $db;
+    $q = 'select c.*, u.login '
+        . ' from cracks c '
+        . ' left join users u on u.id=c.owner '
+        . ' where c.owner = :uid';
+    $found = [];
+    $stmt = $db->prepare($q);
+    $stmt->execute(['uid' => $uid]);
+    $ls = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    if (!empty($ls)) {
+        foreach ($ls as $l) {
+            $found[] = $l;
         }
-        if(count($found)) {
-            echo '<div class="flex">';
-            foreach($found as $c) {
-                displayCrack($c);
-            }
-            echo '</div>';
-        } else {
-            echo '<p>Aucun crack pour cette recherche !</p>';
+    }
+    if (count($found)) {
+        foreach ($found as $c) {
+            displayCrack($c);
+        }
+    } else {
+        echo '<p>Aucun crack pour cet utilisateur !</p>';
+    }
+}
+
+function searchByContent($content)
+{
+    global $db;
+    $q = 'select c.*, u.login '
+        . ' from cracks c '
+        . ' left join users u on u.id=c.owner '
+        . ' where c.content like :content';
+    $found = [];
+    $stmt = $db->prepare($q);
+    $stmt->execute(['content' => $content]);
+    $ls = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    if (!empty($ls)) {
+        foreach ($ls as $l) {
+            $found[] = $l;
         }
     }
-    
-    $cid = 0;
-    $uid = 0;
-    $content = '';
-    
-    // sauvegarde de la recherche en cookies
-    if(!empty($_REQUEST['cid'])) {
-        $cid = intval($_REQUEST['cid']);
-        setcookie('cid', $cid);
-        unset($_COOKIE['uid']);
-        unset($_COOKIE['content']);
-    } elseif(!empty($_COOKIE['cid']) && empty($_REQUEST['uid']) && empty($_REQUEST['content'])) {
-        $cid = $_COOKIE['cid'];
+    if (count($found)) {
+        echo '<div class="flex">';
+        foreach ($found as $c) {
+            displayCrack($c);
+        }
+        echo '</div>';
+    } else {
+        echo '<p>Aucun crack pour cette recherche !</p>';
     }
-    
-    if(!empty($_REQUEST['uid'])) {
-        $uid = intval($_REQUEST['uid']);
-        setcookie('uid', $uid);
-        unset($_COOKIE['cid']);
-        unset($_COOKIE['content']);
-    } elseif(!empty($_COOKIE['uid']) && empty($_REQUEST['cid']) && empty($_REQUEST['content'])) {
-        $uid = $_COOKIE['uid'];
-    }
-    
-    if(!empty($_REQUEST['content'])) {
-        $content = '%'.$_REQUEST['content'].'%';
-        setcookie('content', $content);
-        unset($_COOKIE['uid']);
-        unset($_COOKIE['cid']);
-    } elseif(!empty($_COOKIE['content']) && empty($_REQUEST['uid']) && empty($_REQUEST['cid'])) {
-        $content = $_COOKIE['content'];
-    }
-    
-    $usersList = [];
-    $q = 'select id, login '
-        . ' from users '
-        . ' order by login';
-    $ls = $db->query($q, PDO::FETCH_ASSOC);
-    foreach($ls as $u) {
-        $usersList[] = $u;
-    }
-    
-?><form method="post">
+}
+
+$cid = 0;
+$uid = 0;
+$content = '';
+
+// sauvegarde de la recherche en cookies
+if (!empty($_REQUEST['cid'])) {
+    $cid = intval($_REQUEST['cid']);
+    setcookie('cid', $cid);
+    unset($_COOKIE['uid']);
+    unset($_COOKIE['content']);
+} elseif (!empty($_COOKIE['cid']) && empty($_REQUEST['uid']) && empty($_REQUEST['content'])) {
+    $cid = intval($_COOKIE['cid']);
+}
+
+if (!empty($_REQUEST['uid'])) {
+    $uid = intval($_REQUEST['uid']);
+    setcookie('uid', $uid);
+    unset($_COOKIE['cid']);
+    unset($_COOKIE['content']);
+} elseif (!empty($_COOKIE['uid']) && empty($_REQUEST['cid']) && empty($_REQUEST['content'])) {
+    $uid = intval($_COOKIE['uid']);
+}
+
+if (!empty($_REQUEST['content'])) {
+    $content = '%' . $_REQUEST['content'] . '%';
+    setcookie('content', $content);
+    unset($_COOKIE['uid']);
+    unset($_COOKIE['cid']);
+} elseif (!empty($_COOKIE['content']) && empty($_REQUEST['uid']) && empty($_REQUEST['cid'])) {
+    $content = $_COOKIE['content'];
+}
+
+$usersList = [];
+$q = 'select id, login '
+    . ' from users '
+    . ' order by login';
+$ls = $db->query($q, PDO::FETCH_ASSOC);
+foreach ($ls as $u) {
+    $usersList[] = $u;
+}
+
+?>
+<form method="post">
     <div>
         <h2>Rechercher un crack</h2>
         <p>
             <label>
                 Par ID :
-                <input name="cid" type="number" min="0" step="1" value="<?php echo $cid; ?>" />
+                <input name="cid" type="number" min="0" step="1"
+                    value="<?php echo htmlspecialchars((string) $cid, ENT_QUOTES, 'UTF-8'); ?>" />
             </label>
         </p>
         <p>
@@ -124,11 +141,13 @@
                 Par utilisateur :
                 <select name="uid">
                     <option value="">-</option>
-                    <?php foreach($usersList as $usr) { ?>
-                    <option value="<?php echo $usr['id']; ?>"<?php
-                        if($usr['id'] == $uid) { echo ' selected="selected"'; } ?>>
-                        <?php echo $usr['login']; ?>
-                    </option>
+                    <?php foreach ($usersList as $usr) { ?>
+                        <option value="<?php echo htmlspecialchars((string) $usr['id'], ENT_QUOTES, 'UTF-8'); ?>" <?php
+                              if ($usr['id'] == $uid) {
+                                  echo ' selected="selected"';
+                              } ?>>
+                            <?php echo htmlspecialchars($usr['login'], ENT_QUOTES, 'UTF-8'); ?>
+                        </option>
                     <?php } ?>
                 </select>
             </label>
@@ -136,23 +155,24 @@
         <p>
             <label>
                 Par contenu :
-                <input name="content" type="search" value="<?php echo $content; ?>" />
+                <input name="content" type="search"
+                    value="<?php echo htmlspecialchars($content, ENT_QUOTES, 'UTF-8'); ?>" />
             </label>
         </p>
         <input type="submit" value="Rechercher !" />
     </div>
 </form>
 <?php
-    if(!empty($_REQUEST['cid'])) {
-        searchByCid($cid);
-        setcookie('uid', '');
-        setcookie('content', '');
-    } else if(!empty($_REQUEST['uid'])) {
-        searchByUid($uid);
-        setcookie('cid', '');
-        setcookie('content', '');
-    } else if(!empty($_REQUEST['content'])) {
-        searchByContent($content);
-        setcookie('uid', '');
-        setcookie('cid', '');
-    }
+if (!empty($_REQUEST['cid'])) {
+    searchByCid($cid);
+    setcookie('uid', '');
+    setcookie('content', '');
+} else if (!empty($_REQUEST['uid'])) {
+    searchByUid($uid);
+    setcookie('cid', '');
+    setcookie('content', '');
+} else if (!empty($_REQUEST['content'])) {
+    searchByContent($content);
+    setcookie('uid', '');
+    setcookie('cid', '');
+}
