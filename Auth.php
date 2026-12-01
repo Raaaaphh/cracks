@@ -17,7 +17,7 @@ class Auth {
         $q = 'insert into users(login, pwd, isadmin) values(:login, :pwd, 0)';
         $stmt = $db->prepare($q);
         $stmt->bindParam(':login', $login);
-        $pwdHash = hash('sha256', $pwd);
+        $pwdHash = password_hash($pwd, PASSWORD_DEFAULT);
         $stmt->bindParam(':pwd', $pwdHash);
         try {
             $stmt->execute();
@@ -37,7 +37,7 @@ class Auth {
         $stmt->bindParam(':login', $login);
         $stmt->execute();
         $found = $stmt->fetch(PDO::FETCH_ASSOC);
-        if($found && $found['pwd'] === hash('sha256', $pwd)) {
+        if($found && password_verify($pwd, $found['pwd'])) {
             $this->log($found['id']);
             return true;
         } else {
@@ -74,7 +74,7 @@ class Auth {
         global $db;
         $q = 'update users set pwd=:newPwd where id=:id and pwd=:code';
         $stmt = $db->prepare($q);
-        $stmt->bindParam(':newPwd', hash('sha256', $newPwd));
+        $stmt->bindParam(':newPwd', password_hash($newPwd, PASSWORD_DEFAULT));
         $stmt->bindParam(':id', $id);
         $stmt->bindParam(':code', $code);
         $stmt->execute();
