@@ -1,12 +1,23 @@
 <?php
-$systemMdp = 'pwd1234';
-
 require_once 'config.php';
 
-if($systemMdp != $_REQUEST['mdp']) {
-    echo 'Accès interdit !';
-    exit;
+$query = "select * from users where isadmin=1";
+$stmt = $db->prepare($query);
+$stmt->execute();
+$admin = $stmt->fetchALL(PDO::FETCH_ASSOC);
+
+$sessionId = Auth::getInstance()->getSid();
+$isAdmin = false;
+foreach($admin as $admin) {
+    if($admin['id'] == $_SESSION['userid'] && $sessionId == $_COOKIE['PHPSESSID'] ) {
+        $isAdmin = true;
+    }
 }
+if(!$isAdmin) {
+        echo 'Accès interdit !';
+        exit;
+    }
+
 
 ?><!DOCTYPE html>
 <html>
@@ -20,15 +31,18 @@ if($systemMdp != $_REQUEST['mdp']) {
         <form method="post">
             <p>
                 <input type="text" name="login" placeholder="login" />
-                <input type="hidden" name="mdp" value="<?php echo $systemMdp; ?>" />
                 <input type="submit" name="valid" value="Obtenir le lien" />
             </p>
         </form>
         <p>Envoyer ce code à l'utilisateur qui a oublié son mdp</p>
         <?php if(!empty($_REQUEST['valid'])) {
             $found = Auth::getInstance()->getCodeFromLogin($_REQUEST['login']);
-            ?>
+            if($found) {
+                ?>
         <kbd><?php echo $_SERVER['HTTP_HOST'].'/?inc=rst&amp;id='.$found['id'].'&amp;code='.$found['pwd']; ?></kbd>
+        <?php } else { ?>
+            <p>Utilisateur non trouvé</p>
+        <?php } ?>
         <?php } ?>
     </body>
 </html>
