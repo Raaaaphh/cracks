@@ -23,10 +23,8 @@ class Auth {
             $stmt->execute();
             return true;
         } catch (PDOException $exception) {
-            $query = 'select * from users where login="'.$login.'"';
-            $ls = $db->query($query, PDO::FETCH_ASSOC);
-            if(!empty($ls)) {
-                return false;
+            if (($exception->errorInfo[1] ?? null) === 1062) {
+                return false; // login déjà utilisé
             }
             throw $exception;
         }
